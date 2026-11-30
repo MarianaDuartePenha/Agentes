@@ -304,7 +304,7 @@ class Queries(BaseModel):
     queries: List[str]
 
 
-model = build_model()
+model = None  # criado sob demanda em run_travel_planner (permite --help sem chaves)
 
 
 # ---------------------------------------------------------------------------
@@ -488,6 +488,10 @@ graph = builder.compile(checkpointer=InMemorySaver())
 
 
 def run_travel_planner(task: str, thread_id: str = "1"):
+    global model
+    if model is None:
+        model = build_model()
+
     print("\n🚀 Travel Planner com Human-in-the-Loop")
     print("=" * 50)
     print(f"Pedido: {task}")
