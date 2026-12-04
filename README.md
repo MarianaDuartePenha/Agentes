@@ -1,112 +1,90 @@
-# Agentes — Estudo Direcionado (PUC)
+# Agentes - estudos da PUC
 
-Este repositório reúne meus estudos direcionados dentro da **trilha de tecnologia da PUC**, no curso **Tic em Trilhas — Construção de Agentes Inteligentes com IA**.
+Repositório onde estou guardando os exercícios e testes que fiz na trilha de tecnologia da PUC (TIC em Trilhas - Construção de Agentes Inteligentes com IA).
 
-O objetivo é acompanhar as aulas construindo, na prática, agentes que usam LLMs, ferramentas externas e orquestração de fluxo (LangChain/LangGraph), registrando a evolução módulo a módulo.
+A ideia aqui é ir registrando o que fui aprendendo módulo a módulo: agente ReAct, uso de ferramentas, LangGraph, busca na web, etc.
 
-## Conteúdo
+## O que tem até agora
 
-### Módulo 1 — Fundamentos de agentes
+### Módulo 1
 
-| Aula | Tema | Arquivo |
+| Aula | O que foi feito | Arquivo |
 | --- | --- | --- |
-| Aula 3 | Agente ReAct “na mão”: o modelo alterna Pensamento → Ação → Observação com ferramentas de cálculo, preço, idade e conversão de moeda | [`Aula_3.py`](Aula_3.py) |
-| Aula 4 | Agente de pesquisa com **LangGraph + Tavily**: grafo com nós `llm` e `action`, `tool_calls` e busca na web para dados atuais | [`Aula_4.py`](Aula_4.py) |
-| Aula 6 | **Planejador de viagens** com LangGraph, Tavily, memória (`InMemorySaver`) e revisão por feedback humano, com ferramentas de orçamento, clima, restaurantes e passagens | [`Aula_6.py`](Aula_6.py) |
-| API | Serviço HTTP (FastAPI) que expõe o agente ReAct da Aula 3, pronto para deploy no Fly.io | [`api_react/`](api_react/) |
+| Aula 3 | Agente ReAct "na mão" (loop de pensamento/ação/observação) com ferramentas simples (cálculo, preço, idade, conversão) | [`Aula_3.py`](Aula_3.py) |
+| Aula 4 | Agente com LangGraph + Tavily para pesquisar na web quando precisa de dado atual | [`Aula_4.py`](Aula_4.py) |
+| Aula 6 | Planejador de viagens com LangGraph, Tavily, memória e revisão com feedback humano | [`Aula_6.py`](Aula_6.py) |
+| API | Versão em FastAPI do agente da Aula 3 (pasta `api_react`) | [`api_react/`](api_react/) |
 
-## Aula 6 — Planejador de viagens
+## Aula 6 (planejador de viagens)
 
-O grafo implementa o ciclo completo com human-in-the-loop:
+Nessa aula eu montei um grafo com revisão humana no final:
 
 ```text
-START → query → search → tools → result → feedback
-                                   ↑          │
-                                   └ revision ┘
+START -> query -> search -> tools -> result -> feedback
+                                      ^          |
+                                      | revision |
 ```
 
-| Nó | Papel |
-| --- | --- |
-| `query` | Gera 5–8 buscas a partir do destino e das preferências |
-| `search` | Executa as buscas na API Tavily |
-| `tools` | **Ponto de extensão**: o modelo escolhe e executa as ferramentas extras |
-| `result` | Compila pesquisa + ferramentas em um roteiro amigável |
-| `feedback` | Mostra o plano e coleta a resposta do usuário |
-| `revision` | Aplica os ajustes pedidos (até 3 revisões) |
+- `query`: monta as buscas
+- `search`: roda as buscas no Tavily
+- `tools`: chama ferramentas extras (orçamento, clima, restaurantes, passagens)
+- `result`: junta tudo num roteiro
+- `feedback`: pede ok/ajuste
+- `revision`: aplica o ajuste pedido
 
-Ferramentas novas, registradas em `TOOLS` e disponíveis para o agente:
+Ferramentas usadas no `tools`:
+- `calcular_orcamento(destino, dias, diaria)`
+- `ver_temperatura(destino)`
+- `sugerir_restaurantes(destino)`
+- `preco_passagens(destino)`
 
-- `calcular_orcamento(destino, dias, diaria)` — custo total com reserva de 15%;
-- `ver_temperatura(destino)` — clima atual via Tavily;
-- `sugerir_restaurantes(destino)` — restaurantes e pratos típicos;
-- `preco_passagens(destino)` — estimativa de passagens de ida e volta.
-
-Exemplo de execução:
+Como rodar:
 
 ```bash
 python Aula_6.py --task "Monte um roteiro para Paris, incluindo orçamento total e sugestões de restaurantes."
-python Aula_6.py --auto   # demonstra o loop de revisão sem digitar
-python Aula_6.py --grafo  # imprime o grafo em Mermaid
+python Aula_6.py --auto
+python Aula_6.py --grafo
 ```
 
-## Aula 4 — Agente de pesquisa
+## Aula 4 (pesquisa com LangGraph)
 
-1. `llm` — o modelo recebe o histórico e decide se responde ou pede uma ferramenta.
-2. `action` — executa as ferramentas solicitadas (`TavilySearchResults`) e devolve `ToolMessage` ao modelo.
-3. A aresta condicional repete o ciclo “modelo → ferramenta → modelo” até não haver mais ações pendentes.
+Fluxo básico:
+1. o modelo decide se responde ou chama ferramenta
+2. o nó de ação executa a busca (Tavily)
+3. volta para o modelo até terminar
 
-## Requisitos
+## Como configurar
 
-- Python 3.10+
-- Chave da OpenAI **ou** chave do Google Gemini (gratuita)
-- Chave da [Tavily](https://app.tavily.com) para a busca na web
-
-## Configuração
+Precisa de Python 3.10+ e das chaves no `.env` (não versionar).
 
 ```bash
 python -m venv .venv
 # Windows
 .venv\Scripts\activate
-# Linux/macOS
-source .venv/bin/activate
-
 pip install -r requirements.txt
 ```
 
-Crie `.env` (nunca versione esse arquivo):
+Exemplo de `.env` (tem um `.env.example` na pasta):
 
 ```dotenv
-# Use OpenAI...
-OPENAI_API_KEY=sk-...
-
-# ...ou Gemini (se GEMINI_API_KEY existir, ele tem prioridade)
+OPENAI_API_KEY=...
+# ou
 GEMINI_API_KEY=...
 GEMINI_MODEL=gemini-flash-lite-latest
 
-# Busca na web
-TAVILY_SEARCH_API=tvly-...
+TAVILY_SEARCH_API=...
 ```
 
-## Estrutura
+## Pastas/arquivos
 
 ```text
 .
-├── Aula_3.py            # agente ReAct com loop manual
-├── Aula_4.py            # agente de pesquisa LangGraph + Tavily
-├── Aula_6.py            # planejador de viagens com feedback humano + tools
-├── requirements.txt     # dependências das aulas
-├── .gitignore
-└── api_react/           # API FastAPI do agente ReAct (deploy)
-    ├── app.py
-    ├── agent_api.py
-    ├── requirements.txt
-    ├── Dockerfile
-    ├── fly.toml
-    ├── .dockerignore
-    └── README.md
+├── Aula_3.py
+├── Aula_4.py
+├── Aula_6.py
+├── requirements.txt
+├── .env.example
+└── api_react/
 ```
 
-## Observações
-
-- Chaves de API ficam apenas no `.env`, que está no `.gitignore`.
-- O código é didático: cada aula é um passo da trilha, não uma biblioteca final.
+Obs.: os arquivos `.env` ficam só localmente (gitignore).  
