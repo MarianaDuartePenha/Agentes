@@ -1,0 +1,213 @@
+{
+  "name": "Pesquisa Wikipedia -> Google Docs",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        300
+      ],
+      "id": "b8f0f4b4-7d2f-4b6a-9a6e-1a1f1c0a0001",
+      "name": "When chat message received",
+      "webhookId": "d9b4e6d2-8f6a-4e6e-9b2f-0a1b2c3d4e5f"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.chatInput }}",
+        "options": {
+          "systemMessage": "Você é um pesquisador. Quando o usuário fizer uma pergunta, use a ferramenta Wikipedia para pesquisar o assunto e responda com um resumo claro e bem estruturado em português. O resultado DEVE seguir exatamente o formato do output parser: um campo \"title\" (título curto do tema pesquisado) e um campo \"content\" (texto da pesquisa, com parágrafos separados por quebra de linha). Não invente informações fora do que a Wikipedia retornar.",
+          "returnIntermediateSteps": false
+        },
+        "hasOutputParser": true
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        260,
+        300
+      ],
+      "id": "b8f0f4b4-7d2f-4b6a-9a6e-1a1f1c0a0002",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o-mini",
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        120,
+        540
+      ],
+      "id": "b8f0f4b4-7d2f-4b6a-9a6e-1a1f1c0a0003",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "SUBSTITUA_PELO_ID_DA_SUA_CREDENCIAL_OPENAI",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.toolWikipedia",
+      "typeVersion": 1,
+      "position": [
+        300,
+        540
+      ],
+      "id": "b8f0f4b4-7d2f-4b6a-9a6e-1a1f1c0a0004",
+      "name": "Wikipedia"
+    },
+    {
+      "parameters": {
+        "schemaType": "fromJson",
+        "jsonSchemaExample": "{\n  \"title\": \"Título do tema pesquisado\",\n  \"content\": \"Resumo da pesquisa em português, com os principais pontos encontrados na Wikipedia.\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        460,
+        540
+      ],
+      "id": "b8f0f4b4-7d2f-4b6a-9a6e-1a1f1c0a0005",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "resource": "document",
+        "operation": "create",
+        "title": "={{ $json.output.title }}",
+        "folderId": "SUBSTITUA_PELO_ID_DA_PASTA_NO_DRIVE"
+      },
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        600,
+        300
+      ],
+      "id": "b8f0f4b4-7d2f-4b6a-9a6e-1a1f1c0a0006",
+      "name": "Google Docs - Criar documento",
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "SUBSTITUA_PELO_ID_DA_SUA_CREDENCIAL_GOOGLE",
+          "name": "Google Docs account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "document",
+        "operation": "update",
+        "documentURL": "={{ $json.id }}",
+        "actionsUi": {
+          "actionFields": [
+            {
+              "action": "insert",
+              "text": "={{ $('AI Agent').item.json.output.content }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        860,
+        300
+      ],
+      "id": "b8f0f4b4-7d2f-4b6a-9a6e-1a1f1c0a0007",
+      "name": "Google Docs - Inserir conteúdo",
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "SUBSTITUA_PELO_ID_DA_SUA_CREDENCIAL_GOOGLE",
+          "name": "Google Docs account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wikipedia": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Google Docs - Criar documento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Docs - Criar documento": {
+      "main": [
+        [
+          {
+            "node": "Google Docs - Inserir conteúdo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [],
+  "triggerCount": 0,
+  "active": false,
+  "versionId": "8f2d0e7a-5d0a-4b2f-9d3e-2f4a6b8c0d1e"
+}
